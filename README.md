@@ -16,6 +16,9 @@ I co-founded HackBama. I am a research intern at the AMI and contribute to resea
 
 ### Projects
 
+**[InView](https://github.com/isolume/InView)** (2026)<br>
+Scans a building with a LiDAR iPhone, then guides wheelchair users and blind visitors along step-free routes. 1st Place Overall, Hacklanta.
+
 **[Yapply](https://github.com/Faiz-k490/Yapply)** (2026)<br>
 A job-search plugin for Claude Code and Codex. Finds roles, writes applications from facts you've verified, and tracks them.
 
@@ -27,6 +30,12 @@ Crisis dashboard for resources, forecasts and field reports. 2nd place Full-Stac
 
 **[Qcuit](https://github.com/Faiz-k490/Qcuit.com)** (2026)<br>
 A Python quantum computing toolkit with a browser companion.
+
+**WatchAndListen** (2026)<br>
+Records conversations on an Apple Watch, always with a visible signal, and turns them into transcripts on your own Mac.
+
+**[Air Writer](https://github.com/Faiz-k490/GOBDairwriter)** (2026)<br>
+Draw in the air with your finger in front of a webcam. Circle a face and it becomes an ASCII portrait.
 
 **Trackboard** (2026)<br>
 Turns a Mac trackpad into a writing surface. Swift and AppKit.
