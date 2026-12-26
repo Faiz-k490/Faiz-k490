@@ -1,52 +1,31 @@
-<!-- Everything here is plain Markdown. The header is built by art/build.py; the graph is redrawn daily by art/graph.py. The words come from faizank.me (content/ in the portfolio repo). -->
+<!-- Everything here is plain Markdown. The header is built by art/build.py. The words come from faizank.me (content/ in the portfolio repo). -->
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="art/nobodies-dark.svg"><img src="art/nobodies-light.svg" width="100%" alt="Seven identical figures in a row. Six are windows onto paintings by Van Gogh and Monet. One, the nobody, is blank."></picture>
 
 <br>
 
-I'm Faizan Khan, aka The Nobody. I study computer science at the University of Alabama and build software.
+I build software. I co-founded HackBama. I am a research intern at the AMI and contribute to research in three other labs as well.
 
-I co-founded HackBama. I am a research intern at the AMI and contribute to research in three other labs as well.
-
-[faizank.me](https://faizank.me) · [The Nobody](https://www.youtube.com/@TheNobodyReal) · [Email](mailto:faizankhan11490@gmail.com) · [LinkedIn](https://www.linkedin.com/in/faizan11490/) · [X](https://x.com/TheNobodyReal) · [Résumé](https://www.faizank.me/cv/Faizan-Khan-Resume.pdf)
-
-<br>
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Faiz-k490/Faiz-k490/graph/graph-dark.svg"><img src="https://raw.githubusercontent.com/Faiz-k490/Faiz-k490/graph/graph-light.svg" width="100%" alt="My GitHub contribution graph for the last year, coloured like Van Gogh's Starry Night and Monet's Impression, Sunrise."></picture>
+[The Nobody](https://www.youtube.com/@TheNobodyReal) · [Email](mailto:faizankhan11490@gmail.com) · [X](https://x.com/TheNobodyReal) · [Résumé](https://www.faizank.me/cv/Faizan-Khan-Resume.pdf)
 
 ### Projects
 
 **[InView](https://github.com/isolume/InView)** (2026)<br>
 Scans a building with a LiDAR iPhone, then guides wheelchair users and blind visitors along step-free routes. 1st Place Overall, Hacklanta.
 
-**[Yapply](https://github.com/Faiz-k490/Yapply)** (2026)<br>
-A job-search plugin for Claude Code and Codex. Finds roles, writes applications from facts you've verified, and tracks them.
-
-**[SurgeonAI](https://github.com/Faiz-k490/Surgeonai)** (2026)<br>
-Watches surgical practice through a webcam and gives live feedback. Best in Healthcare, VandyHacks XII.
-
 **KLAY** (2026)<br>
 Crisis dashboard for resources, forecasts and field reports. 2nd place Full-Stack, UA Innovate.
-
-**[Qcuit](https://github.com/Faiz-k490/Qcuit.com)** (2026)<br>
-A Python quantum computing toolkit with a browser companion.
 
 **WatchAndListen** (2026)<br>
 Records conversations on an Apple Watch, always with a visible signal, and turns them into transcripts on your own Mac.
 
-**[Air Writer](https://github.com/Faiz-k490/GOBDairwriter)** (2026)<br>
-Draw in the air with your finger in front of a webcam. Circle a face and it becomes an ASCII portrait.
-
 **Trackboard** (2026)<br>
 Turns a Mac trackpad into a writing surface. Swift and AppKit.
-
-**[DarkPDF](https://www.faizank.me/darkpdf/)**<br>
-Turns any PDF into a dark-mode copy, entirely in the browser. Offline and private.
 
 ### Research
 
 **Barton Lab**<br>
-Reproducible genomics pipelines. [FaRLiP](https://github.com/Faiz-k490/Farlip-MAG-pipeline) finds far-red photosynthesis gene clusters in microbial genomes.
+Reproducible genomics pipelines.
 
 **Gleyzer Group**<br>
 Agent tooling for physicists on [Heptapod](https://github.com/tonymenzo/heptapod). Earlier: quantum machine learning.
