@@ -2,26 +2,19 @@
 
 python3 art/graph.py <folder>   ->   graph-dark.svg, graph-light.svg
 
-Counts public commits, pull requests, issues and new repos, the way GitHub does. It goes repo by repo
-because the profile is set to private: GitHub's calendar then shows zero, and its search can't find the
-user. .github/workflows/graph.yml runs this every day.
+Reads GitHub's own calendar as its owner sees it, private work included. Only daily totals are read,
+never repo names. GRAPH_TOKEN must be the owner's token with the read:user permission and nothing else:
+the profile is set to private, so anyone else is told zero. .github/workflows/graph.yml runs this daily.
 """
 import json
 import os
 import sys
 import time
 import urllib.request
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import date
 from pathlib import Path
-from statistics import quantiles
-from zoneinfo import ZoneInfo
 
 USER = "Faiz-k490"
-# Your own public repos are found automatically. Add public repos you share with others here.
-SHARED = ["isolume/InView", "camerondickhut/project3-4", "Marti977/cs200-lab2-team37"]
-HOME = ZoneInfo("America/Chicago")
 HERE = Path(__file__).parent
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -40,60 +33,34 @@ THEMES = {
                   sunrise=["#a9c0ca", "#6d93a5", "#e58f60", "#f0502f"]),
 }
 
-def api(path):
-    headers = {"User-Agent": "profile-graph", "Accept": "application/vnd.github+json"}
-    if os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(f"https://api.github.com/{path}", headers=headers)
-            return json.load(urllib.request.urlopen(req, timeout=20))
-        except OSError as err:
-            print(path, err, file=sys.stderr)
-            time.sleep(3 * (attempt + 1))
-    sys.exit("GitHub did not answer; keeping the old graph.")
-
-def pages(path):
-    items, page = [], 1
-    while True:
-        batch = api(f"{path}&per_page=100&page={page}")
-        items += batch
-        if len(batch) < 100:
-            return items
-        page += 1
-
-def activity(repo, start):
-    """The days this user committed to one repo, or opened a pull request or issue in it."""
-    since = f"{start - timedelta(days=1)}T00:00:00Z"
-    commits = [c["commit"]["author"]["date"] for c in pages(f"repos/{repo}/commits?author={USER}&since={since}")
-               if (c["author"] or {}).get("login") == USER]
-    opened = [i["created_at"] for i in pages(f"repos/{repo}/issues?state=all&creator={USER}&since={since}")
-              if i["user"]["login"] == USER]
-    print(f"{len(commits):4} commits {len(opened):3} opened  {repo}")
-    # GitHub dates commits in local time and everything else in UTC.
-    return [str(datetime.fromisoformat(c.replace("Z", "+00:00")).astimezone(HOME).date()) for c in commits] + [o[:10] for o in opened]
+QUERY = """{viewer {login contributionsCollection {contributionCalendar {
+  totalContributions weeks {contributionDays {date contributionLevel}}}}}}"""
+LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 
 def calendar():
-    today = datetime.now(HOME).date()
-    start = today - timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)      # a Sunday, 53 columns back
-    mine = [r for r in pages(f"users/{USER}/repos?type=owner") if not r["private"]]
-    repos = [r["full_name"] for r in mine if not r["fork"]] + SHARED
-    with ThreadPoolExecutor(4) as pool:
-        dates = [d for found in pool.map(lambda r: activity(r, start), repos) for d in found]
-    if not dates:
-        sys.exit("Found no activity, which can't be right; keeping the old graph.")
-    dates += [r["created_at"][:10] for r in mine]
-    counts = Counter(d for d in dates if str(start) <= d <= str(today))
-
-    # Four even shades up to the busiest ordinary day; anything far above that is simply the top shade.
-    busy = sorted(counts.values())
-    low, _, high = quantiles(busy, n=4) if len(busy) > 1 else (busy[0],) * 3
-    top = max(n for n in busy if n <= high + 1.5 * (high - low))
-    days = []
-    for i in range((today - start).days + 1):
-        day = start + timedelta(days=i)
-        days.append((day, min(4, -(-4 * counts[str(day)] // top))))
-    return f"{sum(counts.values()):,}", days
+    token = os.environ.get("GRAPH_TOKEN") or sys.exit("GRAPH_TOKEN is not set; keeping the old graph.")
+    req = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": QUERY}).encode(),
+                                 {"User-Agent": "profile-graph", "Authorization": f"Bearer {token}"})
+    for attempt in range(3):
+        try:
+            reply = json.load(urllib.request.urlopen(req, timeout=20))
+            break
+        except OSError as err:
+            print(err, file=sys.stderr)
+            time.sleep(3 * (attempt + 1))
+    else:
+        sys.exit("GitHub did not answer; keeping the old graph.")
+    if reply.get("errors"):
+        sys.exit(f"GitHub refused: {reply['errors'][0]['message']}; keeping the old graph.")
+    viewer = reply["data"]["viewer"]
+    if viewer["login"] != USER:
+        sys.exit("GRAPH_TOKEN belongs to another account; keeping the old graph.")
+    found = viewer["contributionsCollection"]["contributionCalendar"]
+    days = [(date.fromisoformat(d["date"]), LEVELS.index(d["contributionLevel"]))
+            for week in found["weeks"] for d in week["contributionDays"]]
+    if len(days) < 350 or not found["totalContributions"]:
+        sys.exit("The calendar came back empty, so GRAPH_TOKEN can't see it; keeping the old graph.")
+    return f"{found['totalContributions']:,}", days
 
 def mix(base, paint, amount):
     a, b = (tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in (base.lstrip("#"), paint))
