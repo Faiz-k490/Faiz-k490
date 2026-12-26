@@ -2,9 +2,9 @@
 
 python3 art/graph.py <folder>   ->   graph-dark.svg, graph-light.svg
 
-Counts public commits, pull requests, issues and new repos, the way GitHub does. It can't read GitHub's
-own calendar, because the profile is set to private and that calendar then shows zero to everyone else.
-.github/workflows/graph.yml runs this every day. By hand: GITHUB_TOKEN=$(gh auth token) python3 art/graph.py out
+Counts public commits, pull requests, issues and new repos, the way GitHub does. It goes repo by repo
+because the profile is set to private: GitHub's calendar then shows zero, and its search can't find the
+user. .github/workflows/graph.yml runs this every day.
 """
 import json
 import os
@@ -12,11 +12,16 @@ import sys
 import time
 import urllib.request
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
-from statistics import quantiles
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from pathlib import Path
+from statistics import quantiles
+from zoneinfo import ZoneInfo
 
 USER = "Faiz-k490"
+# Your own public repos are found automatically. Add public repos you share with others here.
+SHARED = ["isolume/InView", "camerondickhut/project3-4", "Marti977/cs200-lab2-team37"]
+HOME = ZoneInfo("America/Chicago")
 HERE = Path(__file__).parent
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -36,44 +41,49 @@ THEMES = {
 }
 
 def api(path):
-    headers = {"User-Agent": "profile-graph", "Accept": "application/vnd.github+json",
-               "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
-    for attempt in range(4):
+    headers = {"User-Agent": "profile-graph", "Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    for attempt in range(3):
         try:
             req = urllib.request.Request(f"https://api.github.com/{path}", headers=headers)
-            return json.load(urllib.request.urlopen(req, timeout=30))
+            return json.load(urllib.request.urlopen(req, timeout=20))
         except OSError as err:
             print(path, err, file=sys.stderr)
-            time.sleep(5 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
     sys.exit("GitHub did not answer; keeping the old graph.")
 
-def search(kind, query):
+def pages(path):
     items, page = [], 1
     while True:
-        for attempt in range(5):                # a slow search comes back partial, so ask again
-            found = api(f"search/{kind}?per_page=100&page={page}&q=author:{USER}+is:public+{query}")
-            print(kind, query, "page", page, "got", len(found["items"]), "of", found["total_count"],
-                  "(partial)" if found["incomplete_results"] else "")
-            if not found["incomplete_results"]:
-                break
-            time.sleep(4)
-        else:
-            sys.exit("GitHub kept returning partial results; keeping the old graph.")
-        items += found["items"]
-        if not found["items"] or len(items) >= found["total_count"]:
+        batch = api(f"{path}&per_page=100&page={page}")
+        items += batch
+        if len(batch) < 100:
             return items
         page += 1
 
+def activity(repo, start):
+    """The days this user committed to one repo, or opened a pull request or issue in it."""
+    since = f"{start - timedelta(days=1)}T00:00:00Z"
+    commits = [c["commit"]["author"]["date"] for c in pages(f"repos/{repo}/commits?author={USER}&since={since}")
+               if (c["author"] or {}).get("login") == USER]
+    opened = [i["created_at"] for i in pages(f"repos/{repo}/issues?state=all&creator={USER}&since={since}")
+              if i["user"]["login"] == USER]
+    print(f"{len(commits):4} commits {len(opened):3} opened  {repo}")
+    # GitHub dates commits in local time and everything else in UTC.
+    return [str(datetime.fromisoformat(c.replace("Z", "+00:00")).astimezone(HOME).date()) for c in commits] + [o[:10] for o in opened]
+
 def calendar():
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(HOME).date()
     start = today - timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)      # a Sunday, 53 columns back
-    commits = search("commits", f"author-date:>={start}")
-    if not commits:
-        sys.exit("Found no commits, which can't be right; keeping the old graph.")
-    dates = [c["commit"]["author"]["date"] for c in commits]
-    dates += [i["created_at"] for kind in ("pr", "issue") for i in search("issues", f"type:{kind}+created:>={start}")]
-    dates += [r["created_at"] for r in api(f"users/{USER}/repos?per_page=100&sort=created")]
-    counts = Counter(d[:10] for d in dates if str(start) <= d[:10] <= str(today))
+    mine = [r for r in pages(f"users/{USER}/repos?type=owner") if not r["private"]]
+    repos = [r["full_name"] for r in mine if not r["fork"]] + SHARED
+    with ThreadPoolExecutor(4) as pool:
+        dates = [d for found in pool.map(lambda r: activity(r, start), repos) for d in found]
+    if not dates:
+        sys.exit("Found no activity, which can't be right; keeping the old graph.")
+    dates += [r["created_at"][:10] for r in mine]
+    counts = Counter(d for d in dates if str(start) <= d <= str(today))
 
     # Four even shades up to the busiest ordinary day; anything far above that is simply the top shade.
     busy = sorted(counts.values())
