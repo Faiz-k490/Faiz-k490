@@ -2,15 +2,18 @@
 
 python3 art/graph.py <folder>   ->   graph-dark.svg, graph-light.svg
 
-Uses the same public calendar GitHub shows on the profile, so the numbers always match.
-.github/workflows/graph.yml runs this every day.
+Counts public commits, pull requests, issues and new repos, the way GitHub does. It can't read GitHub's
+own calendar, because the profile is set to private and that calendar then shows zero to everyone else.
+.github/workflows/graph.yml runs this every day. By hand: GITHUB_TOKEN=$(gh auth token) python3 art/graph.py out
 """
 import json
-import re
+import os
 import sys
 import time
 import urllib.request
-from datetime import date
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+from statistics import quantiles
 from pathlib import Path
 
 USER = "Faiz-k490"
@@ -32,20 +35,49 @@ THEMES = {
                   sunrise=["#a9c0ca", "#6d93a5", "#e58f60", "#f0502f"]),
 }
 
-def calendar():
-    url = f"https://github.com/users/{USER}/contributions"
+def api(path):
+    headers = {"User-Agent": "profile-graph", "Accept": "application/vnd.github+json",
+               "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "profile-graph"})
-            page = urllib.request.urlopen(req, timeout=30).read().decode()
-            days = sorted(re.findall(r'<td[^>]*data-date="([\d-]+)"[^>]*data-level="(\d)"', page))
-            total = re.search(r"([\d,]+)\s+contributions?\s+in the last year", page)
-            if len(days) > 350 and total:
-                return total.group(1), [(date.fromisoformat(d), int(n)) for d, n in days]
+            req = urllib.request.Request(f"https://api.github.com/{path}", headers=headers)
+            return json.load(urllib.request.urlopen(req, timeout=30))
         except OSError as err:
-            print(err, file=sys.stderr)
-        time.sleep(10 * (attempt + 1))
-    sys.exit("Could not read the contribution calendar; keeping the old graph.")
+            print(path, err, file=sys.stderr)
+            time.sleep(5 * (attempt + 1))
+    sys.exit("GitHub did not answer; keeping the old graph.")
+
+def search(kind, query):
+    items, page = [], 1
+    while True:
+        found = api(f"search/{kind}?per_page=100&page={page}&q=author:{USER}+is:public+{query}")
+        if found["incomplete_results"]:
+            sys.exit("GitHub returned partial results; keeping the old graph.")
+        items += found["items"]
+        if not found["items"] or len(items) >= found["total_count"]:
+            return items
+        page += 1
+
+def calendar():
+    today = datetime.now(timezone.utc).date()
+    start = today - timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)      # a Sunday, 53 columns back
+    commits = search("commits", f"author-date:>={start}")
+    if not commits:
+        sys.exit("Found no commits, which can't be right; keeping the old graph.")
+    dates = [c["commit"]["author"]["date"] for c in commits]
+    dates += [i["created_at"] for kind in ("pr", "issue") for i in search("issues", f"type:{kind}+created:>={start}")]
+    dates += [r["created_at"] for r in api(f"users/{USER}/repos?per_page=100&sort=created")]
+    counts = Counter(d[:10] for d in dates if str(start) <= d[:10] <= str(today))
+
+    # Four even shades up to the busiest ordinary day; anything far above that is simply the top shade.
+    busy = sorted(counts.values())
+    low, _, high = quantiles(busy, n=4) if len(busy) > 1 else (busy[0],) * 3
+    top = max(n for n in busy if n <= high + 1.5 * (high - low))
+    days = []
+    for i in range((today - start).days + 1):
+        day = start + timedelta(days=i)
+        days.append((day, min(4, -(-4 * counts[str(day)] // top))))
+    return f"{sum(counts.values()):,}", days
 
 def mix(base, paint, amount):
     a, b = (tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in (base.lstrip("#"), paint))

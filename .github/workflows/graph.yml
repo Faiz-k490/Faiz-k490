@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 art/graph.py out
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Replace the graph branch
         working-directory: out
         env:
