@@ -50,9 +50,15 @@ def api(path):
 def search(kind, query):
     items, page = [], 1
     while True:
-        found = api(f"search/{kind}?per_page=100&page={page}&q=author:{USER}+is:public+{query}")
-        if found["incomplete_results"]:
-            sys.exit("GitHub returned partial results; keeping the old graph.")
+        for attempt in range(5):                # a slow search comes back partial, so ask again
+            found = api(f"search/{kind}?per_page=100&page={page}&q=author:{USER}+is:public+{query}")
+            print(kind, query, "page", page, "got", len(found["items"]), "of", found["total_count"],
+                  "(partial)" if found["incomplete_results"] else "")
+            if not found["incomplete_results"]:
+                break
+            time.sleep(4)
+        else:
+            sys.exit("GitHub kept returning partial results; keeping the old graph.")
         items += found["items"]
         if not found["items"] or len(items) >= found["total_count"]:
             return items
