@@ -1,4 +1,4 @@
-<!-- Everything here is plain Markdown. The header is built by art/build.py. The words come from faizank.me (content/ in the portfolio repo). -->
+<!-- Everything here is plain Markdown. The header is built by art/build.py; the graph is redrawn daily by art/graph.py. The words come from faizank.me (content/ in the portfolio repo). -->
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="art/nobodies-dark.svg"><img src="art/nobodies-light.svg" width="100%" alt="Seven identical figures in a row. Six are windows onto paintings by Van Gogh and Monet. One, the nobody, is blank."></picture>
 
@@ -9,6 +9,10 @@ I'm Faizan Khan, aka The Nobody. I study computer science at the University of A
 I co-founded HackBama. I am a research intern at the AMI and contribute to research in three other labs as well.
 
 [faizank.me](https://faizank.me) · [The Nobody](https://www.youtube.com/@TheNobodyReal) · [Email](mailto:faizankhan11490@gmail.com) · [LinkedIn](https://www.linkedin.com/in/faizan11490/) · [X](https://x.com/TheNobodyReal) · [Résumé](https://www.faizank.me/cv/Faizan-Khan-Resume.pdf)
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Faiz-k490/Faiz-k490/graph/graph-dark.svg"><img src="https://raw.githubusercontent.com/Faiz-k490/Faiz-k490/graph/graph-light.svg" width="100%" alt="My GitHub contribution graph for the last year, coloured like Van Gogh's Starry Night and Monet's Impression, Sunrise."></picture>
 
 ### Projects
 
